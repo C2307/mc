@@ -25,7 +25,8 @@
           <a class="app-bar__link" tabindex="-1" href="https://atbrea.de" target="_blank" rel="noopener noreferrer">
             <fluent-button appearance="primary">主站</fluent-button>
           </a>
-          <fluent-button appearance="primary" disabled aria-disabled="true">帮助</fluent-button>
+          <fluent-button appearance="primary" id="helpToggle"
+                         aria-haspopup="dialog" aria-controls="helpDialog">帮助</fluent-button>
         </nav>
       </div>
     </div>
@@ -128,6 +129,38 @@
       </div>
     </section>
   </main>
+
+  <!-- 帮助对话框：点击顶栏「帮助」弹出 -->
+  <fluent-dialog id="helpDialog" class="help-dialog" type="modal" aria-labelledby="helpTitle">
+    <fluent-dialog-body>
+      <h2 slot="title" id="helpTitle">帮助</h2>
+
+      <div id="helpBody" class="help-content">
+        <p class="help-content__lead">使用整合包即可直接进入服务器，无需手动添加地址。</p>
+
+        <dl class="help-facts">
+          <dt>服务器地址</dt>
+          <dd>
+            <code>mc.atbrea.de</code>
+            <span class="help-facts__hint">已内置于整合包</span>
+          </dd>
+
+          <dt>推荐客户端</dt>
+          <dd>整合包（<strong>MC 1.21.1 Fabric</strong>）</dd>
+        </dl>
+
+        <div class="help-note">
+          <p class="help-note__title">手机端注意事项</p>
+          <ul class="help-note__list">
+            <li>需要自行删除 mod：<strong>IMBlocker</strong></li>
+            <li>光影 Iris 等 mod 可能无法正常运行</li>
+          </ul>
+        </div>
+      </div>
+
+      <fluent-button slot="action" appearance="primary" id="helpClose">知道了</fluent-button>
+    </fluent-dialog-body>
+  </fluent-dialog>
 
   <!-- MC 服务器状态查询脚本：会填充上方唯一的 ip / ping / city / motd / logo span -->
   <script src="https://list.mczfw.cn/mczfw.js" async></script>
