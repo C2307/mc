@@ -1,0 +1,626 @@
+/* =========================================================
+   Peak 下载页样式
+   ========================================================= */
+
+/* ============ 基础 ============ */
+:root {
+  /* 横向：距右、距下留白 */
+  --edge-x: clamp(20px, 3vw, 44px);
+  --edge-y: clamp(20px, 3vw, 44px);
+  --gap: 12px;
+  --btn-h: 40px;              /* fluent-button size="large" 的高度 */
+  --stack-w: 330px;           /* 竖排时单个按钮宽度 = 原先横排三按钮组的总宽 */
+  --veil-black: 0, 0, 0;
+  --ease-fluent: cubic-bezier(0.33, 0, 0.67, 1);
+
+  /* 顶栏尺寸（参考 ClassIsland 站点顶栏） */
+  --appbar-h: 48px;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;           /* 界面不需要滚动 */
+  background: #07080f;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  margin: -1px; padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ============ 顶栏（参考 ClassIsland 站点顶栏） ============ */
+/* 顶栏本身无背景、无描边、无模糊：直接浮在背景图上 */
+.app-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--appbar-h);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  font-family: var(--fontFamilyBase), "Segoe UI Variable", "PingFang SC",
+    "Microsoft YaHei", sans-serif;
+}
+
+.app-bar__content {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 100%;
+  margin: 0 24px;
+}
+
+.app-bar__left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+}
+
+.app-bar__brand {
+  display: flex;
+  align-items: center;
+  margin-right: 12px;
+  flex: none;
+}
+
+.app-bar__logo {
+  display: block;
+  height: 26px;
+  width: auto;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.app-bar__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
+}
+
+/* 顶栏按钮统一为 4 个中文字符宽（14px 字号 → 56px），文字居中 */
+.app-bar__nav fluent-button {
+  font-size: 14px;
+  width: 4em;
+  min-width: 0;
+  justify-content: center;
+}
+
+/* 顶栏按钮用 Fluent 带背景的按钮（appearance="primary"）；
+   外层原生 <a> 负责跳转，导航不依赖组件内部实现 */
+.app-bar__link {
+  display: inline-flex;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.app-bar__link:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus, #ffffff);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 组件脚本未加载完成 / CDN 不可用时的兜底外观，保证按钮始终可见 */
+.app-bar fluent-button:not(:defined) {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 4px;
+  background: #115ea3;
+  color: #ffffff;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app-bar fluent-button:not(:defined)[disabled] {
+  background: #3d3d3d;
+  color: rgba(255, 255, 255, 0.36);
+  cursor: default;
+}
+
+@media (max-width: 750px) {
+  .app-bar__content {
+    margin: 0 8px;
+  }
+
+  .app-bar__logo {
+    height: 22px;
+  }
+}
+
+/* ============ 舞台 & 背景图 ============ */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.stage__bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============ 按钮停靠区（默认横屏） ============ */
+.dock {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 2;
+  padding: 0 var(--edge-x) var(--edge-y) 0;
+}
+
+/* 45° 正方形黑色蒙版：置于按钮下方，宽 = 按钮组宽，高 = 宽
+   梯度指向左上角（315deg）：右下角黑 → 对角线上完全透明，
+   在 52% 处收为 0，保证正方形的上边与左边不留硬边
+   最深处黑色不透明度为 50% */
+.dock__veil {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 0;
+  width: calc((100% - var(--edge-x)) * 1.33);   /* 按钮组宽度 × 1.33，仍贴右下角向外放大 */
+  aspect-ratio: 1 / 1;
+  pointer-events: none;
+  background: linear-gradient(
+    315deg,
+    rgba(var(--veil-black), 0.5) 0%,
+    rgba(var(--veil-black), 0.38) 16%,
+    rgba(var(--veil-black), 0.22) 31%,
+    rgba(var(--veil-black), 0.085) 43%,
+    rgba(var(--veil-black), 0) 52%
+  );
+}
+
+/* 两个按钮组竖排，单个按钮宽度与原先三按钮组总宽一致 */
+.dock__actions {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--gap);
+}
+
+.dock__actions > fluent-button,
+.dock-group {
+  width: var(--stack-w);
+}
+
+.dock-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.dock-group > fluent-button {
+  width: 100%;
+}
+
+/* 未注册完成前先隐藏，避免原生文本闪烁（仅底部按钮区，顶栏按钮另有兜底外观） */
+.dock fluent-button:not(:defined) {
+  opacity: 0;
+}
+
+fluent-button {
+  opacity: 1;
+  transition: opacity 0.18s ease;
+  white-space: nowrap;
+}
+
+/* ============ 下拉区（下载选项 / 服务器状态）：展开只增加高度 ============ */
+.dropdown {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    grid-template-rows 0.3s var(--ease-fluent),
+    opacity 0.18s ease,
+    visibility 0s linear 0.3s;
+}
+
+.dock-group.is-open > .dropdown {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    grid-template-rows 0.3s var(--ease-fluent),
+    opacity 0.22s ease 0.04s,
+    visibility 0s linear 0s;
+}
+
+.dropdown__clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.dropdown__inner {
+  padding-top: 8px;                 /* 与上方触发按钮的间距，随展开收起 */
+}
+
+/* 下载下拉：两个直链按钮 */
+.download-options {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-6px);
+  transition: transform 0.3s var(--ease-fluent);
+}
+
+.dock-group.is-open .download-options {
+  transform: translateY(0);
+}
+
+.download-options fluent-button {
+  width: 100%;
+}
+
+/* 直链用原生 <a> 包裹按钮：导航完全交给浏览器，不依赖组件内部的代理锚点 */
+.download-link {
+  display: block;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.download-link:focus-visible {
+  outline: 2px solid var(--colorStrokeFocus, #ffffff);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* 触发按钮的箭头 */
+.toggle-chevron {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  fill: currentColor;
+  transition: transform 0.2s var(--ease-fluent);
+}
+
+.dock-group.is-open .toggle-chevron {
+  transform: rotate(180deg);
+}
+
+/* 空心按钮（检查服务器状态）始终统一灰色填充，
+   不随下拉展开或收起而变化，保证任意背景图上都可读 */
+.dock__actions fluent-button[appearance="outline"] {
+  background-color: rgba(41, 41, 41, 0.58);
+}
+
+.dock__actions fluent-button[appearance="outline"]:hover {
+  background-color: rgba(61, 61, 61, 0.72);
+}
+
+/* ============ Fluent 状态卡片 ============ */
+.server-card {
+  --card-pad: 12px;
+  position: relative;
+  border-radius: 8px;               /* Fluent borderRadiusXLarge */
+  padding: var(--card-pad) var(--card-pad) 10px;
+  color: var(--colorNeutralForeground1, #ffffff);
+  font-family: var(--fontFamilyBase), "Microsoft YaHei", "PingFang SC", sans-serif;
+  /* 半透明中性底（无模糊） */
+  background: rgba(41, 41, 41, 0.82);
+  border: 1px solid var(--colorNeutralStroke3, #3d3d3d);
+  box-shadow: var(--shadow16), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  transform: translateY(-6px);
+  transition: transform 0.3s var(--ease-fluent);
+}
+
+.dock-group.is-open .server-card {
+  transform: translateY(0);
+}
+
+/* 头部：图标 + 名称/状态 + 地址 */
+.server-card__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.server-card__logo {
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--colorNeutralBackground3, #141414);
+  border: 1px solid var(--colorNeutralStroke3, #3d3d3d);
+  font-size: 0;                     /* 只显示脚本填入的图标，隐藏“检测中 / -”文字 */
+  line-height: 0;
+  color: transparent;
+}
+
+.server-card__logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.server-card__identity {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.server-card__title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.server-card__name {
+  min-width: 0;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.server-card__address {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--colorNeutralForeground3, #adadad);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 在线状态胶囊 */
+.status-badge {
+  flex: none;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px 0 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--colorNeutralForeground3, #adadad);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.status-badge__dot {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status-panel[data-status="loading"] .status-badge__dot {
+  animation: status-blink 1.2s ease-in-out infinite;
+}
+
+.status-panel[data-status="online"] .status-badge {
+  background: var(--colorPaletteGreenBackground2, #094509);
+  color: var(--colorPaletteGreenForeground1, #54b054);
+}
+
+.status-panel[data-status="offline"] .status-badge {
+  background: var(--colorPaletteRedBackground2, #751d1f);
+  color: var(--colorPaletteRedForeground1, #e37d80);
+}
+
+@keyframes status-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.3; }
+}
+
+/* MOTD：固定两行高度，避免数据回来时卡片抖动 */
+.server-card__motd {
+  margin-top: 8px;
+  min-height: 32px;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--colorNeutralForeground2, #d6d6d6);
+  white-space: pre-line;            /* 保留换行、折叠多余空格 */
+  word-break: break-word;
+  overflow: hidden;
+  display: block;
+  max-height: 32px;                 /* 只显示两行（2 × 16px） */
+}
+
+/* 指标小格 */
+.server-card__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;   /* 两格等分，总宽度不变 */
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.server-card__stats > .stat {
+  width: 100%;
+}
+
+.stat {
+  min-width: 0;
+  padding: 6px 10px 7px;
+  border-radius: 6px;               /* Fluent borderRadiusLarge */
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.stat__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 14px;
+  color: var(--colorNeutralForeground3, #adadad);
+}
+
+.stat__label svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: currentColor;
+}
+
+.stat__value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--colorNeutralForeground1, #ffffff);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stat__value > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat__unit {
+  display: none;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--colorNeutralForeground3, #adadad);
+}
+
+.status-panel[data-status="online"] .stat__unit {
+  display: inline;
+}
+
+/* 地区行 */
+.server-card__region {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  min-width: 0;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--colorNeutralForeground3, #adadad);
+}
+
+.server-card__region svg {
+  width: 12px;
+  height: 12px;
+  flex: none;
+  fill: currentColor;
+}
+
+.server-card__region span[city] {
+  min-width: 0;
+  color: var(--colorNeutralForeground2, #d6d6d6);
+  font-family: var(--fontFamilyBase), "Microsoft YaHei", "PingFang SC",
+    "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown,
+  .server-card,
+  .toggle-chevron,
+  .download-options {
+    transition-duration: 0.01ms !important;
+  }
+  .status-panel[data-status="loading"] .status-badge__dot {
+    animation: none;
+  }
+}
+
+/* ============ 竖屏 ============ */
+@media (orientation: portrait) {
+  :root {
+    --edge-x: clamp(16px, 5vw, 32px);
+    --edge-y: clamp(18px, 4.5vh, 34px);
+    --gap: 10px;
+  }
+
+  .dock {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 var(--edge-x) max(var(--edge-y), env(safe-area-inset-bottom, 0px));
+  }
+
+  /* 蒙版：撑满全宽且贴底，高度只覆盖按钮区，自下而上 黑 → 透明 */
+  .dock__veil {
+    left: 0;
+    right: 0;
+    bottom: 0;
+    width: 100%;
+    height: auto;
+    top: 0;
+    aspect-ratio: auto;
+    background: linear-gradient(
+      to top,
+      rgba(var(--veil-black), 0.5) 0%,
+      rgba(var(--veil-black), 0.43) 62%,
+      rgba(var(--veil-black), 0.36) 82%,
+      rgba(var(--veil-black), 0.18) 93%,
+      rgba(var(--veil-black), 0) 100%
+    );
+  }
+
+  /* 按钮 / 按钮组竖排，宽度 = 原三按钮组宽度（撑满可用宽度），整体居中置底 */
+  .dock__actions {
+    width: 100%;
+  }
+
+  .dock__actions > fluent-button,
+  .dock-group {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .dock-group > fluent-button,
+  .download-options fluent-button {
+    min-width: 0;
+  }
+}
